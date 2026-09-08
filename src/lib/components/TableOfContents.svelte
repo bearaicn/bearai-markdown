@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { tocEntries, activeHeadingId, tocVisible, setActiveHeading } from "$lib/stores/toc";
   import { settings } from "$lib/stores/settings";
   import { document as docStore } from "$lib/stores/document";
@@ -8,12 +8,14 @@
   import { messages } from "$lib/i18n";
   import { findTextMatches, initialSearchResultIndex, nextSearchResultIndex } from "$lib/utils/documentSearch";
   import { contentTopForElement, revealContentTop } from "$lib/utils/contentReveal";
+  import { scrollTopToRevealItem } from "$lib/utils/tocNavigation";
 
   let collapsed = $state<Set<string>>(new Set());
   let searchQuery = $state("");
   let searchResults = $state<Array<{ excerpt: string; range: Range }>>([]);
   let activeSearchIndex = $state(-1);
   let highlightStyle: HTMLStyleElement | undefined;
+  let tocSidebar = $state<HTMLElement>();
 
   onMount(() => {
     highlightStyle = document.createElement("style");
@@ -147,6 +149,26 @@
     if ($settings.rememberTocState && filePath && remembered === null) saveTocState(filePath, collapsed);
   });
 
+  $effect(() => {
+    const activeId = $activeHeadingId;
+    if (!activeId || !$tocVisible) return;
+    untrack(() => void revealActiveTocItem(activeId));
+  });
+
+  async function revealActiveTocItem(id: string) {
+    await tick();
+    const row = Array.from(tocSidebar?.querySelectorAll<HTMLElement>(".toc-row") ?? [])
+      .find((element) => element.dataset.headingId === id);
+    if (!row || !tocSidebar) return;
+    const nextScrollTop = scrollTopToRevealItem(
+      tocSidebar.getBoundingClientRect(),
+      row.getBoundingClientRect(),
+      tocSidebar.scrollTop,
+      8,
+    );
+    if (nextScrollTop !== null) tocSidebar.scrollTo({ top: nextScrollTop, behavior: "auto" });
+  }
+
   function scrollToHeading(id: string) {
     setActiveHeading(id);
     const el = document.getElementById(id);
@@ -175,7 +197,7 @@
 </script>
 
 {#if $tocVisible && $docStore.filePath}
-  <aside class="toc-sidebar">
+  <aside class="toc-sidebar" bind:this={tocSidebar}>
     <div class="resize-handle" role="separator" aria-orientation="vertical" aria-label={$messages.tocPanelResize} onpointerdown={startResize}></div>
     <div class="toc-header">
       <span>{$messages.tocTitle}</span>
@@ -216,7 +238,7 @@
     </div>
     <nav class="toc-nav">
       {#each visibleEntries as item (item.entry.id)}
-        <div class="toc-row" class:active={$activeHeadingId === item.entry.id} style="padding-left: {getIndent(item.entry.level)}">
+        <div class="toc-row" data-heading-id={item.entry.id} class:active={$activeHeadingId === item.entry.id} style="padding-left: {getIndent(item.entry.level)}">
           {#if hasChildren(item.index)}
             <button class="toc-toggle" onclick={() => toggleCollapsed(item.entry.id)} aria-label={collapsed.has(item.entry.id) ? 'Expand' : 'Collapse'} aria-expanded={!collapsed.has(item.entry.id)}>
               <svg class:collapsed={collapsed.has(item.entry.id)} viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.75 10 8l-4.5 4.25" /></svg>
@@ -236,7 +258,10 @@
     position: fixed;
     right: 0;
     top: var(--app-chrome-height, 76px);
-    bottom: 0;
+    /* The status bar is fixed above the window edge. Keep the scrollable TOC
+       inside its visible area so the final row and its bottom gutter can be
+       scrolled fully into view instead of sitting underneath the status bar. */
+    bottom: var(--app-status-bar-height, 24px);
     width: var(--toc-sidebar-width, 240px);
     background: var(--app-panel);
     border-left: 1px solid var(--app-border);
@@ -266,7 +291,9 @@
   }
 
   .toc-nav {
-    padding: 0 8px 16px;
+    /* Match the panel's top/side rhythm and preserve a complete final line. */
+    padding: 0 8px 12px;
+    scroll-padding-bottom: 12px;
   }
 
   .toc-row {

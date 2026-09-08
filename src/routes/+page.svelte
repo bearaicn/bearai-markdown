@@ -1237,7 +1237,7 @@
   });
 </script>
 
-<div class="min-h-screen transition-colors page-root" style="--toolbar-height: {toolbarHeight}px; --app-chrome-height: {chromeHeight}px; --folder-sidebar-width: {$panelLayout.folderWidth}px; --toc-sidebar-width: {$panelLayout.tocWidth}px" class:folder-open={!zenMode && !presenting && !activeTab?.isEditing && Boolean($folderWorkspace.rootPath) && $folderWorkspace.sidebarVisible}>
+<div class="min-h-screen transition-colors page-root" style="--toolbar-height: {toolbarHeight}px; --app-chrome-height: {chromeHeight}px; --app-status-bar-height: 24px; --folder-sidebar-width: {$panelLayout.folderWidth}px; --toc-sidebar-width: {$panelLayout.tocWidth}px" class:folder-open={!zenMode && !presenting && !activeTab?.isEditing && Boolean($folderWorkspace.rootPath) && $folderWorkspace.sidebarVisible}>
   {#if !zenMode}
     <ProgressBar />
     <div class="app-chrome-shell">

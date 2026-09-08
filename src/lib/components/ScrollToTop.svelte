@@ -46,6 +46,11 @@
     opacity: 0.7;
   }
 
+  /* Keep this content action out of the fixed document-outline panel. */
+  :global(.page-root:has(.toc-sidebar)) .scroll-top {
+    right: calc(var(--toc-sidebar-width, 240px) + 16px);
+  }
+
   .scroll-top:hover {
     opacity: 1;
     background: #f2f2f7;
@@ -64,5 +69,9 @@
 
   @media print {
     .scroll-top { display: none !important; }
+  }
+
+  @media (max-width: 720px) {
+    :global(.page-root:has(.toc-sidebar)) .scroll-top { right: 16px; }
   }
 </style>

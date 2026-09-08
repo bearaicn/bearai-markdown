@@ -201,6 +201,22 @@ pnpm tauri build
 This section records every release on BearAI Markdown's own version line. Upstream MDHero `v0.2.x`
 tags are not BearAI Markdown product versions.
 
+### v0.1.11 (2026-09-08)
+
+**Features and improvements**
+
+- When document scrolling, outline navigation, or document switching changes the active heading, the right-side outline now reveals that item using the smallest necessary movement. It does not move an already visible item or steal keyboard focus from the document or search field.
+- The outline scroll area now stays above the fixed status bar and keeps balanced bottom and side spacing, allowing the final entry in a long outline to scroll fully into view.
+- The content scroll-to-top control now clears the right-side outline at desktop widths and returns to the window edge on narrow layouts.
+
+**Bug fixes**
+
+- Fixed outline search revealing its active result while the ordinary active heading produced by document reading could remain outside the visible outline area.
+- Fixed the final item in a long outline being partially hidden beneath the status bar.
+- Fixed the floating scroll-to-top control covering right-side outline entries.
+
+> This release adds unit coverage for minimum-distance active-outline scrolling. The full frontend suite, Svelte checks, production build, Rust checks, and diff audit are run before publication. Outline-follow behavior, the final item in a long outline, and the Windows/macOS installers still require acceptance on real desktop systems.
+
 ### v0.1.10 (2026-08-31)
 
 **Features and improvements**
